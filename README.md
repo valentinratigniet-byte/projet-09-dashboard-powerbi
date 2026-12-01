@@ -34,6 +34,38 @@ flowchart TD
     style BI fill:#E4A93C,color:#1a1a1a
 ```
 
+## 🧭 Méthodologie : la démarche, étape par étape
+
+**1. Partir de ce que la direction regarde en 5 secondes.** Avant d'ouvrir Power BI : 5 KPI (CA, croissance sur un
+an, commandes, panier moyen, taux de récurrence), chacun avec la question à laquelle il répond, et une maquette des
+2 pages ([docs/kpi-maquette.md](docs/kpi-maquette.md)). Le rapport se construit à partir de la maquette, pas
+l'inverse.
+
+**2. Préparer le modèle dans la base, pas dans Power BI.** Des vues SQL (`sql/star_schema.sql`) exposent un modèle en
+étoile : 1 table de faits au grain de la ligne de commande et 3 dimensions dénormalisées. Power BI reçoit des tables
+déjà propres ; les relations sont simples (1 → plusieurs, filtre à sens unique), sans ambiguïté.
+
+**3. Contrôler les données avant de les visualiser.** 18 contrôles automatiques sur les 4 fichiers exportés
+(doublons, orphelins, montants incohérents, pays hors référentiel), rejoués par la CI. Aucune anomalie, et c'est dit
+tel quel : le jeu est généré, il n'y a pas d'incident à inventer. Un piège est quand même signalé : la jointure
+stricte produit → catégorie ferait disparaître un produit sans catégorie.
+
+**4. Définir les mesures avant les visuels.** Le CA du tableau de bord est le **CA validé** (commandes payées,
+expédiées ou livrées). `dim_date` est marquée comme table de dates, sans quoi les calculs sur un an ou depuis le début
+de l'année sont faux. `DIVIDE` remplace `/` partout pour gérer la division par zéro. Les 17 mesures sont commentées
+dans [dax/measures.md](dax/measures.md).
+
+**5. Raconter du général au détail.** Page 1 pour la direction (cartes KPI, tendance, catégories, pays), page 2 pour
+creuser (catégorie → produit), reliées par drillthrough. Une seule couleur d'accent, des titres qui disent ce qu'il
+faut retenir.
+
+**6. Sécuriser selon le lecteur.** La RLS existe en deux versions : un rôle par pays (statique), puis un rôle unique
+qui lit le pays de l'utilisateur connecté (`USERPRINCIPALNAME`), plus simple à maintenir quand les pays se multiplient.
+
+**Ce que j'ai écarté et pourquoi :** un modèle « une grande table » (plus simple au début, mais il rend les calculs sur
+plusieurs dimensions ambigus), les relations bidirectionnelles (elles créent des chemins de filtre imprévisibles), un
+tableau de bord avec tous les indicateurs disponibles (la direction en lit 5).
+
 ## 🔬 Qualité des données (mesurée)
 
 Données synthétiques (Faker, seed du [Projet 07](https://github.com/valentinratigniet-byte/projet-07-base-ecommerce))
